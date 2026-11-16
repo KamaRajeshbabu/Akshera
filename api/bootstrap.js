@@ -21,7 +21,7 @@ export default async function (req, res) {
       db.query(`SELECT language, assessment_status, COUNT(*)::int AS total
                FROM assessments GROUP BY language, assessment_status`),
       db.query(`SELECT status, COUNT(*)::int AS total FROM interventions GROUP BY status`),
-      db.query(`SELECT i.id, i.learner_id, l.learner_code, l.display_label, l.grade,
+      db.query(`SELECT i.id, l.id AS learner_id, l.learner_code, l.display_label, l.grade,
                       a.language, a.assessment_status, a.confidence, a.assessed_at,
                       d.decision_code, d.summary AS decision_summary, d.target_skill,
                       i.title AS intervention_title, i.status AS intervention_status,

@@ -91,7 +91,7 @@
       await loadWorkspace();
       state.view="assessment";render();
     }catch(e){state.assessmentBusy=false;render();notify(e.message||"Could not run demo assessment.",true);}
-    finally{state.assessmentBusy=false;}
+    finally{state.assessmentBusy=false;render();}
   }
   function navigate(id){state.view=id;state.sidebarOpen=false;render();}
   document.addEventListener("click",async e=>{
