@@ -18,7 +18,7 @@
 
 | Gate | State | Evidence required |
 |---|---|---|
-| Vercel project and build | **Preview deployed; runtime verification blocked** | Branch Preview for commit `51cab25` reports Ready. Unauthenticated requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO, preventing route/API smoke tests without authorized Preview access. The current local XSS remediation is not yet deployed. |
+| Vercel project and build | **Preview deployed; runtime verification blocked** | Sanitized-source Preview for commit `1b2dc6e` reports Ready. Unauthenticated requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO, preventing route/API smoke tests without authorized Preview access. |
 | Supabase Auth | **Source configured; runtime unverified** | Configure invite-only OTP, SMTP, staging site/redirect URLs; test invited and uninvited users. |
 | PostgreSQL migration | **Not applied** | Apply migrations 001–004 in order to a new synthetic staging project, seed synthetic data, create the least-privilege runtime login, and verify grants. |
 | App-user authentication | **Unit tested only** | Verify hosted JWT validation, expiration, revocation, and unauthorized API responses. |
@@ -51,11 +51,11 @@ npm audit --audit-level=high
 0 vulnerabilities reported
 ```
 
-The tests do not exercise live Supabase Auth, Postgres grants, or Vercel edge/runtime behavior. The workspace has Node 24 while the project/CI target is Node 22; the local build and tests passed under Node 24. GitHub reports the Preview deployment for `51cab25` as Ready, but its SSO protection prevented HTTP smoke verification. No migrations or production-data operations have been performed.
+The tests do not exercise live Supabase Auth, Postgres grants, or Vercel edge/runtime behavior. The workspace has Node 24 while the project/CI target is Node 22; the local build and tests passed under Node 24. GitHub reports the sanitized-source Preview deployment for `1b2dc6e` as Ready, but its SSO protection prevented HTTP smoke verification. No migrations or production-data operations have been performed.
 
 ## Required staging sequence
 
-1. Import the repository into Vercel using the approved team account.
+1. Use the existing Vercel Preview for the staging branch; confirm the Preview environment has only staging configuration.
 2. Create/configure a separate Supabase staging project and invite-only SMTP auth.
 3. Apply migrations 001, 002, 003, synthetic `seed.sql`, and migration 004 only to that staging project.
 4. Create the runtime login inheriting `akshara_runtime`; add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and pooled `DATABASE_URL` to Vercel Preview environment only.

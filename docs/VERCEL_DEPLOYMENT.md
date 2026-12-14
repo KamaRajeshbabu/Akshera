@@ -2,7 +2,11 @@
 
 ## Status and scope
 
-This repository is being migrated away from Hatchable. The source now targets Vercel Node Functions, Supabase Auth and PostgreSQL. There is no Hatchable manifest or runtime import. Deployment, database migrations, and authentication have **not** been run against the user's Vercel or Supabase projects.
+This repository is being migrated away from Hatchable. The source now targets Vercel Node Functions, Supabase Auth and PostgreSQL. There is no Hatchable manifest or runtime import. The staging branch has a successful Vercel Preview build, but SSO protection prevents unauthenticated smoke tests. Database migrations and Supabase authentication have **not** been verified against the user's projects.
+
+The sanitized-source Preview for commit `1b2dc6e` reports Ready. Requests to `/`, `/signin`, and `/api/config` redirect with HTTP 302 to Vercel SSO. Use an authorized Vercel account to inspect the Preview; do not disable Preview protection just to bypass this access gate. A successful build is not evidence that Supabase is configured or that API authorization works.
+
+Vercel currently reports Preview deployments for both `aksherastaging` and `akshera` from this branch. Use `aksherastaging` for staging verification, and confirm manually that the extra project has no production domain or production environment values; no Vercel project settings were changed here.
 
 The first deployment is staging-only with synthetic seed data. Do not enter real learner data or recordings. This is not a production approval.
 
@@ -74,7 +78,7 @@ Only run this against the synthetic staging project, after verifying the UUID/em
    - `DATABASE_URL`: staging transaction-pooler URL using `akshara_runtime_login`.
 3. Do not define a service-role key. Do not use production values in Preview.
 4. Vercel treats a new project's first deployment as a Production deployment, even when it is intended only as setup. Keep Production variables empty and do not attach a production/custom domain. That first deploy may show an authentication-not-configured message; this is expected and prevents it from reaching Supabase.
-5. After the project is created, let the PR branch create a **Preview** deployment. The Preview build runs `npm run build` and emits the Supabase browser client bundle. Configure Supabase's redirect allowlist for the Preview URL ending in `/signin`.
+5. After the project is created, let the PR branch create a **Preview** deployment. The Preview build runs `npm run build` and emits the Supabase browser client and HTML-sanitizer bundles. Configure Supabase's redirect allowlist for the Preview URL ending in `/signin`.
 
 Vercel supports using a Preview branch as staging on Hobby; upgrade the team plan before commercial launch. See [Vercel environments](https://vercel.com/docs/deployments/environments).
 

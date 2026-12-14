@@ -19,7 +19,7 @@ The codebase no longer imports the Hatchable SDK or reads Hatchable identity con
 
 ## Frontend rendering finding
 
-The automated review flagged composed dynamic markup being assigned to `innerHTML` in the application shell. Individual templates escape many values, but the composed view was not sanitized at the final insertion boundary. The app now uses DOMPurify-backed `setHTML` and `appendHTML` helpers for its dynamic document insertions. The automated finding is addressed in source; the updated branch still needs a fresh review and Preview deployment. The sanitizer does not eliminate the separate risk of JavaScript-readable Supabase tokens in `localStorage`.
+The automated review flagged composed dynamic markup being assigned to `innerHTML` in the application shell. Individual templates escape many values, but the composed view was not sanitized at the final insertion boundary. The app now uses DOMPurify-backed `setHTML` and `appendHTML` helpers for its dynamic document insertions. The source change passed the follow-up automated review and the Vercel Preview build. The generated sanitizer bundle is produced at build time and is not tracked, to avoid treating third-party sanitizer internals as application source. The sanitizer does not eliminate the separate risk of JavaScript-readable Supabase tokens in `localStorage`.
 
 ## Route authorization matrix
 
@@ -50,7 +50,7 @@ All rows describe intended source behavior only. None has been exercised against
 
 ## Verification
 
-The branch Preview deployment for commit `51cab25` reports Ready, but unauthenticated HTTP requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO. Therefore no application or API runtime authorization result has been verified on the hosted Preview. The local HTML-sanitization regression test passes; source checks and unit tests do not prove hosted behavior. Required runtime tests include anonymous denial, invalid/expired tokens, all roles, cross-school and cross-class IDs, invalid IDs, membership/operator provisioning, session replay/expiry/revocation, DB privilege behavior, and persisted audit actor integrity.
+The branch Preview deployment for sanitized source commit `1b2dc6e` reports Ready, but unauthenticated HTTP requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO. Therefore no application or API runtime authorization result has been verified on the hosted Preview. The local HTML-sanitization regression test passes; source checks and unit tests do not prove hosted behavior. Required runtime tests include anonymous denial, invalid/expired tokens, all roles, cross-school and cross-class IDs, invalid IDs, membership/operator provisioning, session replay/expiry/revocation, DB privilege behavior, and persisted audit actor integrity.
 
 The tests cover middleware rejection without bearer tokens, API method gates, scoped policy helpers, source-level route declarations, client bearer propagation, token helpers, API error handling, and executable-markup removal in render helpers. They do not connect to Supabase or Postgres.
 
