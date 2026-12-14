@@ -67,13 +67,16 @@ Only run this against the synthetic staging project, after verifying the UUID/em
 
 ## Prepare Vercel
 
-1. Import the GitHub repository into the existing Vercel team project. Use the repository root as the project root. `vercel.json` configures the build command and static output directory.
+1. Import the GitHub repository into the existing Vercel team project. Use the repository root as the project root, and deploy branch `copilot/vercel-supabase-staging`; `main` does not contain this migration yet. `vercel.json` configures the build command and static output directory.
 2. Add these environment variables to **Preview** only for the initial deployment:
    - `SUPABASE_URL`: staging project's URL.
    - `SUPABASE_ANON_KEY`: staging project's public anon key.
    - `DATABASE_URL`: staging transaction-pooler URL using `akshara_runtime_login`.
 3. Do not define a service-role key. Do not use production values in Preview.
-4. Trigger a Preview deployment. The build runs `npm run build` and emits the Supabase browser client bundle.
+4. Vercel treats a new project's first deployment as a Production deployment, even when it is intended only as setup. Keep Production variables empty and do not attach a production/custom domain. That first deploy may show an authentication-not-configured message; this is expected and prevents it from reaching Supabase.
+5. After the project is created, let the PR branch create a **Preview** deployment. The Preview build runs `npm run build` and emits the Supabase browser client bundle. Configure Supabase's redirect allowlist for the Preview URL ending in `/signin`.
+
+Vercel supports using a Preview branch as staging on Hobby; upgrade the team plan before commercial launch. See [Vercel environments](https://vercel.com/docs/deployments/environments).
 
 ## Verify the preview
 
