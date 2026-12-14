@@ -1,6 +1,6 @@
 (function(){
   const C=window.AKCore;
-  const state={view:"overview",data:null,interventions:[],audit:[],loading:true,error:"",drawer:null,toast:null,
+  const state={view:"overview",data:null,interventions:[],audit:[],loading:true,error:"",auditError:"",drawer:null,toast:null,
     selection:{language:"te",scenario:"te_decoding",learnerId:""},assessmentResult:null,assessmentBusy:false,
     learnerQuery:"",gradeFilter:"all",contentLanguage:"all",sidebarOpen:false};
   const nav=[
@@ -17,11 +17,19 @@
   async function loadWorkspace(){
     state.error="";
     try{
-      const [d,i,a]=await Promise.all([C.request("/bootstrap"),C.request("/interventions"),C.request("/audit")]);
-      state.data=d;state.interventions=i.interventions||[];state.audit=a.events||[];
+      const [d,i]=await Promise.all([C.request("/bootstrap"),C.request("/interventions")]);
+      state.data=d;state.interventions=i.interventions||[];
       if(!state.selection.learnerId&&d.learners?.length)state.selection.learnerId=d.learners[0].id;
     }catch(e){state.error=e.message||"Workspace unavailable";}
     state.loading=false;render();
+  }
+  async function loadAudit(){
+    state.auditError="";
+    try{
+      const data=await C.request("/audit");
+      state.audit=data.events||[];
+    }catch(e){state.auditError=e.message||"Audit activity unavailable.";}
+    render();
   }
   function notify(message,isError=false){
     state.toast={message,isError};renderToast();
@@ -36,7 +44,8 @@
   function shell(){
     const active=activeNav(),count=(state.data?.metrics?.reviewQueue||0)+state.interventions.filter(x=>x.status==="proposed").length;
     const side=["Workspace","Learning","Governance"].map(group=>'<div class="nav-caption">'+group+'</div><nav class="nav-list">'+nav.filter(n=>n.group===group).map(n=>'<button class="nav-item '+(state.view===n.id?"active":"")+'" data-action="nav" data-view="'+n.id+'">'+C.icon(n.icon)+'<span>'+n.label+'</span>'+(n.id==="teacher"&&count?'<span class="nav-count">'+count+'</span>':"")+'</button>').join("")+'</nav>').join("");
-    C.setHTML($("#root"),'<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot"></i> Demo database connected</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>SYNTHETIC DATA</span></div><button class="btn btn-secondary" data-action="sign-out">Sign out</button></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>');
+    const databaseStatus=state.loading?"Checking demo data":state.error?"Demo data unavailable":"Demo database connected";
+    C.setHTML($("#root"),'<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot" style="background:'+(state.error?"#B66C42":"#2E6B4E")+'"></i> '+databaseStatus+'</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>SYNTHETIC DATA</span></div><button class="btn btn-secondary" data-action="sign-out">Sign out</button></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>');
     renderDrawer();renderToast();
   }
   function view(){
@@ -48,7 +57,7 @@
       case "curriculum":return window.AKAdmin.content(state.data,state.contentLanguage);
       case "operations":return window.AKAdmin.operations(state.data);
       case "impact":return window.AKAdmin.impact(state.data);
-      case "governance":return window.AKAdmin.governance(state.data,state.audit);
+      case "governance":return state.auditError?'<div class="warning-box">'+C.esc(state.auditError)+'</div>':window.AKAdmin.governance(state.data,state.audit);
       default:return window.AKOverview.render(state.data);
     }
   }
@@ -93,7 +102,7 @@
     }catch(e){state.assessmentBusy=false;render();notify(e.message||"Could not run demo assessment.",true);}
     finally{state.assessmentBusy=false;render();}
   }
-  function navigate(id){state.view=id;state.sidebarOpen=false;render();}
+  function navigate(id){state.view=id;state.sidebarOpen=false;render();if(id==="governance")loadAudit();}
   document.addEventListener("click",async e=>{
     const trigger=e.target.closest("[data-action]");if(!trigger)return;
     const action=trigger.dataset.action,id=trigger.dataset.id;
@@ -106,7 +115,7 @@
       window.location.replace("/signin");
       return;
     }
-    if(action==="refresh-workspace"){await loadWorkspace();notify("Workspace refreshed.");return;}
+    if(action==="refresh-workspace"){await loadWorkspace();if(state.view==="governance")await loadAudit();notify("Workspace refreshed.");return;}
     if(action==="open-passport"){if(id)openPassport(id);return;}
     if(action==="close-drawer"){state.drawer=null;renderDrawer();return;}
     if(action==="backdrop-close"&&e.target===trigger){state.drawer=null;renderDrawer();return;}

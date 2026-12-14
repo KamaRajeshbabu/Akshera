@@ -47,7 +47,7 @@
     if(!contentType.toLowerCase().includes("json"))throw new Error("AKSHARA returned an unexpected API response.");
     let d;
     try{d=await r.json();}catch{throw new Error("AKSHARA returned an invalid API response.");}
-    if(!r.ok)throw new Error(d.message||d.error||"Request failed ("+r.status+")");
+    if(!r.ok)throw new Error(d.message||d.error||"Request to "+path+" failed ("+r.status+")");
     return d;
   }
   const brand=()=>'<div class="brand-lockup"><svg class="brand-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="#D9A441" stroke-width="1.8" stroke-linecap="round"><path d="M32 3v8M16 8l4 7M48 8l-4 7M7 22l8 2M57 22l-8 2M12 37a20 20 0 0 1 40 0M7 43c8-9 17-11 25-3 8-8 17-6 25 3l-25 17L7 43zM32 40v20"/></g><path d="M22 33c-3-7 2-13 8-13s10 6 7 11c-2 3-5 4-7 4-3 0-6-1-8-2z" fill="#D9A441" opacity=".75"/><path d="M8 43c7-7 16-9 24-1 8-8 17-6 24 1" stroke="#F0D28A" stroke-width="2"/></svg><div><div class="brand-word">AKSHARA</div><div class="brand-tag">AKSH ERA · A NEW ERA FOR LEARNING</div></div></div>';

@@ -4,13 +4,15 @@ Telangana-first bilingual Telugu and English Reading Intelligence & Intervention
 
 This project uses Vercel Functions and static hosting with Supabase Auth and PostgreSQL. Read [the Vercel staging deployment guide](./docs/VERCEL_DEPLOYMENT.md) before configuring services.
 
-## Local checks
+## Run locally
 
 1. Install dependencies with `npm install`.
-2. Build the browser auth bundle with `npm run build`.
-3. Run the tests with `npm test`.
+2. Copy `.env.example` to `.env.local` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DATABASE_URL` to a **synthetic staging project**. `DATABASE_URL` must use TLS (`sslmode=require`) and a login role granted `akshara_runtime`.
+3. Apply migrations `001_core.sql`, `002_authorization.sql`, `003_platform_operators.sql`, then `seed.sql`, and finally `004_runtime_privileges.sql` to that staging database. Invite a user and provision a school/class membership before signing in.
+4. Install the Vercel CLI with `npm install --global vercel`, start the frontend and API functions with `npm run dev`, then open the URL printed by Vercel (normally `http://localhost:3000`).
+5. Run `npm test` for the test suite.
 
-The project has no configured local HTTP server. Deploy a staging preview through the Vercel project to exercise serverless APIs.
+The local server uses the same Vercel routes as deployment. Without the Supabase and database configuration, the sign-in and protected workspace APIs will remain unavailable; do not add production credentials or real learner data to local development.
 
 ## Access and data boundaries
 

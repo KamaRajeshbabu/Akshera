@@ -77,4 +77,14 @@ test("API client returns valid JSON and surfaces API errors", async () => {
     json: async () => ({ error: "role_not_authorized" })
   }));
   await assert.rejects(failed.request("/bootstrap"), /role_not_authorized/);
+
+  const genericFailure = createClient(async () => ({
+    status: 500,
+    ok: false,
+    redirected: false,
+    url: "https://akshara.example/api/bootstrap",
+    headers: { get: () => "application/json" },
+    json: async () => ({})
+  }));
+  await assert.rejects(genericFailure.request("/bootstrap"), /Request to \/bootstrap failed \(500\)/);
 });
