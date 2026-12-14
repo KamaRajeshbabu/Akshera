@@ -1,0 +1,5 @@
+# Hatchable project manifest. This file marks the folder as a
+# Hatchable project and declares the services it uses.
+# Reference: https://hatchable.com/docs/developers/config
+name = "AKSHERA — Reading Intelligence"
+description = "Telangana-first bilingual Telugu and English Reading Intelligence & Intervention System. Evidence-led assessment, teacher-approved interventions, learner progress, offline-aware school workflows and government-ready programme insight."
