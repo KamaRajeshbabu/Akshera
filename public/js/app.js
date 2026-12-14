@@ -36,7 +36,7 @@
   function shell(){
     const active=activeNav(),count=(state.data?.metrics?.reviewQueue||0)+state.interventions.filter(x=>x.status==="proposed").length;
     const side=["Workspace","Learning","Governance"].map(group=>'<div class="nav-caption">'+group+'</div><nav class="nav-list">'+nav.filter(n=>n.group===group).map(n=>'<button class="nav-item '+(state.view===n.id?"active":"")+'" data-action="nav" data-view="'+n.id+'">'+C.icon(n.icon)+'<span>'+n.label+'</span>'+(n.id==="teacher"&&count?'<span class="nav-count">'+count+'</span>':"")+'</button>').join("")+'</nav>').join("");
-    $("#root").innerHTML='<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot"></i> Demo database connected</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>DEMO ENVIRONMENT</span></div><div class="avatar">AK</div></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>';
+    $("#root").innerHTML='<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot"></i> Demo database connected</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>SYNTHETIC DATA</span></div><button class="btn btn-secondary" data-action="sign-out">Sign out</button></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>';
     renderDrawer();renderToast();
   }
   function view(){
@@ -100,6 +100,12 @@
     if(action==="nav"){navigate(trigger.dataset.view);return;}
     if(action.startsWith("nav-")){navigate(action.slice(4));return;}
     if(action==="toggle-sidebar"){state.sidebarOpen=!state.sidebarOpen;render();return;}
+    if(action==="sign-out"){
+      const { error } = await window.AKAuth.signOut();
+      if(error){notify("Could not sign out. Please retry.",true);return;}
+      window.location.replace("/signin");
+      return;
+    }
     if(action==="refresh-workspace"){await loadWorkspace();notify("Workspace refreshed.");return;}
     if(action==="open-passport"){if(id)openPassport(id);return;}
     if(action==="close-drawer"){state.drawer=null;renderDrawer();return;}
@@ -129,5 +135,15 @@
     if(e.target.id==="assessment-form"){e.preventDefault();runAssessment(e.target);}
   });
   window.addEventListener("online",()=>notify("Network restored. Demo workspace is online."));
-  loadWorkspace();
+  (async()=>{
+    try{
+      await window.AKAuth.ready;
+      if(!await window.AKAuth.getSession()){window.location.replace("/signin");return;}
+      await loadWorkspace();
+    }catch{
+      state.loading=false;
+      state.error="Sign-in is unavailable. Please contact your administrator.";
+      render();
+    }
+  })();
 })();

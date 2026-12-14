@@ -1,0 +1,20 @@
+{
+  "name": "akshara-reading-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/auth-client.js --bundle --format=iife --target=es2022 --minify --outfile=public/js/auth-client.bundle.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.10"
+  }
+}
