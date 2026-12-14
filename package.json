@@ -1,0 +1,23 @@
+{
+  "name": "akshara-reading-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && vercel dev",
+    "build": "esbuild src/auth-client.js --bundle --format=iife --target=es2022 --minify --outfile=public/js/auth-client.bundle.js && esbuild src/sanitize-html.js --bundle --format=iife --target=es2022 --minify --outfile=public/js/sanitize-html.bundle.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
+    "dompurify": "^3.5.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.10",
+    "jsdom": "^31.3.0"
+  }
+}

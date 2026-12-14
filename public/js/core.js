@@ -1,5 +1,5 @@
 (function(){
-  const API=(window.__HATCHABLE__&&window.__HATCHABLE__.api)||"/api";
+  const API="/api";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt=(v,full=false)=>{if(!v)return"—";try{return new Intl.DateTimeFormat("en-IN",full?{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}:{day:"2-digit",month:"short"}).format(new Date(v));}catch{return"—";}};
   const langName=c=>c==="te"?"Telugu":c==="en"?"English":"—";
@@ -31,7 +31,25 @@
   const metric=(label,value,foot,ico)=>'<div class="metric-card"><div class="metric-top"><div class="metric-label">'+esc(label)+'</div><div class="metric-icon">'+icon(ico,15)+'</div></div><div class="metric-value">'+esc(value)+'</div><div class="metric-foot">'+esc(foot)+'</div></div>';
   const panel=(title,subtitle,body,action="")=>'<section class="panel"><div class="panel-head"><div><div class="panel-title">'+esc(title)+'</div><div class="panel-subtitle">'+esc(subtitle||"")+'</div></div>'+action+'</div><div class="panel-body">'+body+'</div></section>';
   const empty=(title,detail)=>'<div class="empty-state"><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div>';
-  async function request(path,options={}){const r=await fetch(API+path,{headers:{"Content-Type":"application/json",...(options.headers||{})},...options});let d={};try{d=await r.json();}catch{}if(!r.ok)throw new Error(d.message||d.error||"Request failed ("+r.status+")");return d;}
+  const setHTML=(element,markup)=>element.replaceChildren(window.AKSanitize(markup));
+  const appendHTML=(element,markup)=>element.append(window.AKSanitize(markup));
+  async function request(path,options={}){
+    const token=await window.AKAuth?.getAccessToken();
+    const headers={...(options.headers||{}),"Content-Type":"application/json"};
+    if(token)headers.Authorization="Bearer "+token;
+    const r=await fetch(API+path,{...options,headers});
+    const responseUrl=new URL(r.url,window.location.href);
+    if(r.status===401||(r.redirected&&responseUrl.pathname==="/signin")){
+      window.location.assign("/signin");
+      throw new Error("Sign in to continue.");
+    }
+    const contentType=r.headers?.get("content-type")||"";
+    if(!contentType.toLowerCase().includes("json"))throw new Error("AKSHARA returned an unexpected API response.");
+    let d;
+    try{d=await r.json();}catch{throw new Error("AKSHARA returned an invalid API response.");}
+    if(!r.ok)throw new Error(d.message||d.error||"Request to "+path+" failed ("+r.status+")");
+    return d;
+  }
   const brand=()=>'<div class="brand-lockup"><svg class="brand-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g stroke="#D9A441" stroke-width="1.8" stroke-linecap="round"><path d="M32 3v8M16 8l4 7M48 8l-4 7M7 22l8 2M57 22l-8 2M12 37a20 20 0 0 1 40 0M7 43c8-9 17-11 25-3 8-8 17-6 25 3l-25 17L7 43zM32 40v20"/></g><path d="M22 33c-3-7 2-13 8-13s10 6 7 11c-2 3-5 4-7 4-3 0-6-1-8-2z" fill="#D9A441" opacity=".75"/><path d="M8 43c7-7 16-9 24-1 8-8 17-6 24 1" stroke="#F0D28A" stroke-width="2"/></svg><div><div class="brand-word">AKSHARA</div><div class="brand-tag">AKSH ERA · A NEW ERA FOR LEARNING</div></div></div>';
-  window.AKCore={API,esc,fmt,langName,langTone,human,tone,icon,badge,button,pageHead,demoBanner,metric,panel,empty,request,brand};
+  window.AKCore={API,esc,fmt,langName,langTone,human,tone,icon,badge,button,pageHead,demoBanner,metric,panel,empty,setHTML,appendHTML,request,brand};
 })();
