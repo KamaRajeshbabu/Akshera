@@ -30,13 +30,13 @@
   }
   function renderToast(){
     const old=$(".toast-wrap");if(old)old.remove();
-    if(state.toast)document.body.insertAdjacentHTML("beforeend",'<div class="toast-wrap"><div class="toast" style="background:'+(state.toast.isError?"#7C2723":"#2F170F")+'">'+C.esc(state.toast.message)+'</div></div>');
+    if(state.toast)C.appendHTML(document.body,'<div class="toast-wrap"><div class="toast" style="background:'+(state.toast.isError?"#7C2723":"#2F170F")+'">'+C.esc(state.toast.message)+'</div></div>');
   }
   function activeNav(){return nav.find(x=>x.id===state.view)||nav[0];}
   function shell(){
     const active=activeNav(),count=(state.data?.metrics?.reviewQueue||0)+state.interventions.filter(x=>x.status==="proposed").length;
     const side=["Workspace","Learning","Governance"].map(group=>'<div class="nav-caption">'+group+'</div><nav class="nav-list">'+nav.filter(n=>n.group===group).map(n=>'<button class="nav-item '+(state.view===n.id?"active":"")+'" data-action="nav" data-view="'+n.id+'">'+C.icon(n.icon)+'<span>'+n.label+'</span>'+(n.id==="teacher"&&count?'<span class="nav-count">'+count+'</span>':"")+'</button>').join("")+'</nav>').join("");
-    $("#root").innerHTML='<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot"></i> Demo database connected</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>SYNTHETIC DATA</span></div><button class="btn btn-secondary" data-action="sign-out">Sign out</button></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>';
+    C.setHTML($("#root"),'<div class="app-shell"><aside class="sidebar '+(state.sidebarOpen?"open":"")+'">'+C.brand()+side+'<div class="sidebar-bottom"><div class="sidebar-system"><div class="sidebar-system-title">System status</div><div class="sidebar-system-line"><i class="status-dot"></i> Demo database connected</div><div class="sidebar-system-line"><i class="status-dot" style="background:#D9A441"></i> Speech AI not connected</div></div><div class="sidebar-footer">AKSHARA · AKSH ERA<br>A new era for learning · v0.1 demo</div></div></aside><div class="main-shell"><header class="topbar"><div class="topbar-left"><button class="btn-icon mobile-toggle" data-action="toggle-sidebar">'+C.icon("grid")+'</button><div><div class="eyebrow">AKSHARA / '+active.group+'</div><div class="topbar-title">'+active.label+'</div></div></div><div class="topbar-right"><div class="top-search">'+C.icon("search",14)+'<input id="global-search" placeholder="Search workspace"></div><div class="demo-pill"><i class="status-dot" style="background:#C08B2C"></i><span>SYNTHETIC DATA</span></div><button class="btn btn-secondary" data-action="sign-out">Sign out</button></div></header><main class="content-wrap"><div id="page-content">'+(state.error?'<div class="warning-box">'+C.esc(state.error)+'</div>':view())+'</div><div class="footer-note">AKSHARA is an education-specific product prototype. Future languages, grades, syllabus and subjects require independent validation and approval.</div></main></div></div>');
     renderDrawer();renderToast();
   }
   function view(){
@@ -52,7 +52,7 @@
       default:return window.AKOverview.render(state.data);
     }
   }
-  function render(){if(state.loading){$("#root").innerHTML='<div class="loading-shell"><div class="loading-card"><div class="loading-mark">AKSHARA</div><div style="font-size:11px;color:#786D64;margin-top:6px">A new era for learning</div><div class="spinner"></div></div></div>';return;}shell();}
+  function render(){if(state.loading){C.setHTML($("#root"),'<div class="loading-shell"><div class="loading-card"><div class="loading-mark">AKSHARA</div><div style="font-size:11px;color:#786D64;margin-top:6px">A new era for learning</div><div class="spinner"></div></div></div>');return;}shell();}
   async function openPassport(id){
     state.drawer={id,loading:true,data:null,error:""};renderDrawer();
     try{state.drawer.data=await C.request("/learners/"+encodeURIComponent(id));}
@@ -65,7 +65,7 @@
     const d=state.drawer.data,learner=d?.learner;
     const body=state.drawer.loading?'<div class="spinner"></div>':state.drawer.error?'<div class="warning-box">'+C.esc(state.drawer.error)+'</div>':window.AKLearning.passport(d);
     const header='<div class="drawer-head"><div><div class="eyebrow">Student Learning Passport</div><div class="drawer-title">'+C.esc(learner?.display_label||"Loading learner…")+'</div><div class="cell-sub">'+C.esc(learner?.learner_code||"")+' · Grade '+C.esc(learner?.grade||"")+'</div></div><button class="btn-icon" data-action="close-drawer">'+C.icon("x",16)+'</button></div>';
-    document.body.insertAdjacentHTML("beforeend",'<div class="drawer-backdrop" data-action="backdrop-close"><aside class="drawer" id="passport-drawer">'+header+body+'</aside></div>');
+    C.appendHTML(document.body,'<div class="drawer-backdrop" data-action="backdrop-close"><aside class="drawer" id="passport-drawer">'+header+body+'</aside></div>');
   }
   async function createPlan(assessmentId){
     try{const d=await C.request("/interventions",{method:"POST",body:JSON.stringify({assessment_id:assessmentId})});notify(d.message||"Teacher review plan created.");await loadWorkspace();}
@@ -129,7 +129,7 @@
     if(e.target.id==="grade-filter"){state.gradeFilter=e.target.value;render();return;}
   });
   document.addEventListener("input",e=>{
-    if(e.target.id==="learner-search"){const cursor=e.target.selectionStart;state.learnerQuery=e.target.value;const content=$("#page-content");if(content){content.innerHTML=window.AKLearning.learners(state.data,state.learnerQuery,state.gradeFilter);const next=$("#learner-search");next?.focus();next?.setSelectionRange(cursor,cursor);}}
+    if(e.target.id==="learner-search"){const cursor=e.target.selectionStart;state.learnerQuery=e.target.value;const content=$("#page-content");if(content){C.setHTML(content,window.AKLearning.learners(state.data,state.learnerQuery,state.gradeFilter));const next=$("#learner-search");next?.focus();next?.setSelectionRange(cursor,cursor);}}
   });
   document.addEventListener("submit",e=>{
     if(e.target.id==="assessment-form"){e.preventDefault();runAssessment(e.target);}

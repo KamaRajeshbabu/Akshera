@@ -1,7 +1,7 @@
 # AKSHARA Security Audit — Vercel/Supabase Migration
 
 **Review date:** 2026-12-14
-**Scope:** Source-level platform migration and authorization controls. No Vercel deployment, Supabase runtime, or Postgres integration test has been performed.
+**Scope:** Source-level platform migration, authorization controls, and frontend rendering. The Vercel Preview deployment is reachable only through Vercel SSO; Supabase runtime and Postgres integration tests have not been performed.
 
 ## Decision
 
@@ -15,6 +15,11 @@ The codebase no longer imports the Hatchable SDK or reads Hatchable identity con
 - `/api/admin/memberships` uses `withPlatformOperator`, which requires a verified user and an active row in `platform_operators`. The first operator must be seeded by a trusted database owner; there is no self-service role assignment.
 - `/api/learner-session/assessment` is the only public business route. It validates a server-issued, hashed, expiring, single-use bearer capability.
 - The browser stores the Supabase session in `localStorage`, not an HttpOnly cookie. Persistence supports magic-link verification across browser tabs, but tokens remain readable to same-origin JavaScript; CSP and escaping reduce exposure but do not eliminate XSS/token-theft risk. Replace this with a reviewed server-managed HttpOnly session before production.
+- App-generated HTML is passed through DOMPurify before it is inserted into the document. The shared render helpers use sanitized `DocumentFragment` nodes, and a regression test verifies executable tags and event-handler attributes are removed while required UI markup remains. This is a defense-in-depth control, not a substitute for encoding data in the correct context or preventing XSS in other sinks.
+
+## Frontend rendering finding
+
+The automated review flagged composed dynamic markup being assigned to `innerHTML` in the application shell. Individual templates escape many values, but the composed view was not sanitized at the final insertion boundary. The app now uses DOMPurify-backed `setHTML` and `appendHTML` helpers for its dynamic document insertions. The automated finding is addressed in source; the updated branch still needs a fresh review and Preview deployment. The sanitizer does not eliminate the separate risk of JavaScript-readable Supabase tokens in `localStorage`.
 
 ## Route authorization matrix
 
@@ -45,9 +50,9 @@ All rows describe intended source behavior only. None has been exercised against
 
 ## Verification
 
-Source checks and unit tests do not prove hosted behavior. Required runtime tests include anonymous denial, invalid/expired tokens, all roles, cross-school and cross-class IDs, invalid IDs, membership/operator provisioning, session replay/expiry/revocation, DB privilege behavior, and persisted audit actor integrity.
+The branch Preview deployment for commit `51cab25` reports Ready, but unauthenticated HTTP requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO. Therefore no application or API runtime authorization result has been verified on the hosted Preview. The local HTML-sanitization regression test passes; source checks and unit tests do not prove hosted behavior. Required runtime tests include anonymous denial, invalid/expired tokens, all roles, cross-school and cross-class IDs, invalid IDs, membership/operator provisioning, session replay/expiry/revocation, DB privilege behavior, and persisted audit actor integrity.
 
-The tests cover middleware rejection without bearer tokens, API method gates, scoped policy helpers, source-level route declarations, client bearer propagation, token helpers, and API error handling. They do not connect to Supabase or Postgres.
+The tests cover middleware rejection without bearer tokens, API method gates, scoped policy helpers, source-level route declarations, client bearer propagation, token helpers, API error handling, and executable-markup removal in render helpers. They do not connect to Supabase or Postgres.
 
 ## Open release blockers
 
@@ -59,4 +64,4 @@ The tests cover middleware rejection without bearer tokens, API method gates, sc
 6. **Audit/child-data governance (P1):** approve append-only/retention/deletion, consent, minimization, access, and incident procedures.
 7. **Assessment validity (P1):** scoring remains deterministic simulation; it is not a validated Telugu/English assessment or AI integration.
 
-See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) and [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md). No deployment, migration, or production-data operation has been performed.
+See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) and [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md). No database migration or production-data operation has been performed.

@@ -11,20 +11,21 @@
 - School/class scope and role checks remain in API queries. A trusted `platform_operators` row is required for membership administration.
 - The database runtime role has scoped table/column grants. Cross-tenant isolation still depends on application query predicates; RLS policies are not implemented.
 - Session tokens are held in browser `localStorage` so email magic-link verification works across tabs; an HttpOnly session flow has not been built.
+- Dynamic application HTML is sanitized with DOMPurify at shared DOM insertion helpers; a regression test covers script and event-handler removal. This is source-level validation only and does not remove the need for context-aware escaping or the HttpOnly-session blocker.
 - Assessment behavior remains synthetic and deterministic. No audio capture, speech recognition, or validated scoring exists.
 
 ## Release blockers
 
 | Gate | State | Evidence required |
 |---|---|---|
-| Vercel project and build | **Source configured; deployment not run** | Import repo into the approved Vercel team, set Preview variables, verify static assets and API functions. |
+| Vercel project and build | **Preview deployed; runtime verification blocked** | Branch Preview for commit `51cab25` reports Ready. Unauthenticated requests to `/`, `/signin`, and `/api/config` return HTTP 302 to Vercel SSO, preventing route/API smoke tests without authorized Preview access. The current local XSS remediation is not yet deployed. |
 | Supabase Auth | **Source configured; runtime unverified** | Configure invite-only OTP, SMTP, staging site/redirect URLs; test invited and uninvited users. |
 | PostgreSQL migration | **Not applied** | Apply migrations 001–004 in order to a new synthetic staging project, seed synthetic data, create the least-privilege runtime login, and verify grants. |
 | App-user authentication | **Unit tested only** | Verify hosted JWT validation, expiration, revocation, and unauthorized API responses. |
 | School/class RBAC | **Source-level** | Exercise every route with two synthetic schools, multiple classes, roles, cross-tenant IDs, and invalid IDs. |
 | Database tenant isolation | **Not implemented** | Add and test RLS or an approved equivalent before real learner records. |
 | Operator workflow | **Partial** | Manually seed the first trusted operator, test membership provisioning/revocation, and document verified UUID/email pairing and account deactivation. No operator UI exists. |
-| Browser session security | **Needs review** | Browser token is readable by JavaScript in `localStorage`; implement HttpOnly session cookies or complete a security review and mitigation plan. |
+| Browser session security | **Needs work** | DOMPurify sanitization now guards application HTML insertion and a regression test passes; browser tokens remain readable in `localStorage`. Implement HttpOnly session cookies and verify the updated Preview before production. |
 | Email delivery | **Not configured** | Configure production-grade SMTP, invite-only policies, redirect allowlist, delivery monitoring, and recovery path. |
 | Audit integrity/retention | **Partial/unresolved** | Runtime DB role cannot update/delete audit rows; define owner-level immutability, retention, and deletion policy. |
 | Abuse protection | **Unverified** | Confirm platform rate limits, alerting, bot/credential-abuse handling, backups, restore, and incident response. |
@@ -41,16 +42,16 @@ npm install
 added dependencies; npm audit reported 0 vulnerabilities
 
 npm run build
-passed; generated the browser Supabase client bundle (223 KB minified)
+passed; generated the browser Supabase client bundle (223 KB) and sanitizer bundle (32 KB), minified
 
 npm test
-21 passed, 0 failed
+22 passed, 0 failed
 
 npm audit --audit-level=high
 0 vulnerabilities reported
 ```
 
-The tests do not exercise live Supabase Auth, Postgres grants, or Vercel edge/runtime behavior. The workspace has Node 24 while the project/CI target is Node 22; the local build and tests passed under Node 24. No Vercel CLI or linked project was available in this workspace; no deployment has been made.
+The tests do not exercise live Supabase Auth, Postgres grants, or Vercel edge/runtime behavior. The workspace has Node 24 while the project/CI target is Node 22; the local build and tests passed under Node 24. GitHub reports the Preview deployment for `51cab25` as Ready, but its SSO protection prevented HTTP smoke verification. No migrations or production-data operations have been performed.
 
 ## Required staging sequence
 
