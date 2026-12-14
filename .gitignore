@@ -3,4 +3,5 @@
 .env.*
 !.env.example
 node_modules
+public/js/sanitize-html.bundle.js
 public/js/auth-client.bundle.js
